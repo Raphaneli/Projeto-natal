@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101D32">
+<title>Operação: Nosso Natal</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#101D32;--navy2:#182B46;--gold:#E9C982;--cream:#F5F3EF;--red:#9D4249}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(ellipse at top,var(--navy2),var(--navy) 70%) fixed var(--navy);color:var(--cream);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;line-height:1.2;color:var(--gold)}
+h1{font-size:clamp(2rem,8vw,3.2rem)}h2{font-size:1.9rem}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;min-height:100vh;padding:calc(24px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));max-width:560px;margin:auto;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.screen{animation:in .7s ease both;display:flex;flex-direction:column;gap:20px}
+@keyframes in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.star{color:var(--gold);font-size:1.6rem;animation:tw 2.4s infinite}
+@keyframes tw{50%{opacity:.35}}
+.btn{background:var(--gold);color:var(--navy);border:0;border-radius:999px;padding:15px 28px;font:600 .95rem Inter;letter-spacing:.08em;cursor:pointer;min-height:48px}
+.btn.ghost{background:none;color:var(--gold);border:1px solid var(--gold)}
+.link{background:none;border:0;color:var(--gold);text-decoration:underline;cursor:pointer;font:inherit;min-height:44px}
+.progress{color:var(--gold);letter-spacing:.1em;font-size:.9rem}
+.boxes{display:grid;gap:14px}
+.box{background:var(--navy2);border:1px solid #e9c98255;border-radius:16px;padding:18px;display:flex;align-items:center;gap:16px;text-align:left;color:var(--cream);cursor:pointer;font:inherit;width:100%}
+.box svg{width:56px;height:56px;flex:none}
+.box small{display:block;color:var(--gold);letter-spacing:.12em;font-size:.72rem}
+.box b{font:700 1.2rem 'Cormorant Garamond',serif}
+.box .st{display:block;font-size:.8rem;opacity:.75}
+.box.done{border-color:var(--gold)}
+.letter{background:var(--cream);color:#2b2b33;border-radius:6px;padding:26px 22px;text-align:left;box-shadow:0 14px 40px #0006;position:relative;animation:unfold .9s ease both;transform-origin:top;white-space:pre-line}
+.letter::before{content:"";position:absolute;top:-10px;right:18px;width:34px;height:34px;border-radius:50%;background:var(--red)}
+@keyframes unfold{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}
+.q{font:italic 500 1.35rem 'Cormorant Garamond',serif}
+input[type=text]{width:100%;padding:15px;border-radius:12px;border:1px solid var(--gold);background:#0d1829;color:var(--cream);font-size:16px;text-align:center}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.msg{min-height:1.5em;color:var(--gold)}
+.hint{background:#ffffff12;border-left:3px solid var(--gold);padding:10px 14px;text-align:left;border-radius:6px;margin-bottom:8px}
+.polaroid{background:#fff;padding:14px 14px 22px;border-radius:4px;color:#2b2b33;box-shadow:0 18px 50px #000a;transform:rotate(-2deg);margin:0 auto;max-width:340px;animation:drop 1s ease both}
+@keyframes drop{from{opacity:0;transform:translateY(-40px) rotate(-8deg)}to{opacity:1;transform:rotate(-2deg)}}
+.polaroid img{width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 40%;display:block;background:#222;animation:develop 6s ease forwards}
+@keyframes develop{0%{filter:blur(14px) brightness(2.6) sepia(1) saturate(0);opacity:.15}60%{filter:blur(4px) brightness(1.3) sepia(.7)}100%{filter:none;opacity:1}}
+.polaroid figcaption{font:italic 500 1.05rem/1.4 'Cormorant Garamond',serif;margin-top:14px}
+.clue{border:2px dashed var(--gold);border-radius:14px;padding:20px;white-space:pre-line;animation:in .8s both}
+.heart{position:fixed;bottom:-30px;z-index:2;pointer-events:none;color:var(--red);animation:rise linear forwards}
+@keyframes rise{to{transform:translateY(-110vh) rotate(25deg);opacity:0}}
+.spark{position:fixed;left:50%;top:45%;width:5px;height:5px;border-radius:50%;background:var(--gold);pointer-events:none;z-index:5;animation:fly 1.4s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y));opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main id="app" aria-live="polite"></main>
+
+<script>
+/* =====================================================================
+   ÁREA DE EDIÇÃO — mude os textos aqui. Não precisa mexer no resto.
+   Fotos: coloque na pasta "fotos" com os nomes abaixo (ou mude os nomes).
+   ===================================================================== */
+const CONFIG = {
+  title: "Uma surpresa foi preparada especialmente para você.",
+  subtitle: "Três presentes, três histórias e algumas lembranças que talvez você nunca esqueça.",
+
+  boxes: [
+    {
+      n: "Caixa 01", title: "Novos caminhos",
+      intro: "Você se lembra de quantas vezes caminhamos quilômetros só para ter um pouquinho mais de tempo juntos? Saíamos da escola e seguíamos sem pressa, aproveitando cada momento. Entre tantos caminhos que percorremos, existe um lugar que guarda uma lembrança especial dessas caminhadas. Quero saber se você ainda se lembra dele...",
+      question: "Depois de sairmos da escola, muitas vezes caminhávamos quilômetros só para ficar juntos. Mas qual era o local que costumávamos visitar em Piedade?",
+      answers: ["Parque Ecológico de Piedade", "Parque Ecológico", "Parque de Piedade"],
+      hints: [
+        "Era um lugar onde podíamos caminhar, conversar e aproveitar um pouco mais a companhia um do outro.",
+        "Fica em Piedade e costumávamos ir até lá caminhando.",
+        "É um local cheio de natureza."
+      ],
+      photo: "caixa1.jpg",
+      caption: "Naquela época, caminhávamos quilômetros só para ficarmos juntos. Espero que esse seja apenas o começo de muitos caminhos que ainda vamos percorrer.",
+      clue: "Todo caminho começa com um primeiro passo, e muitos dos nossos ainda estão por vir. Mas, antes de continuar caminhando, talvez você precise olhar para um lugar onde costuma descansar depois de um longo dia. Às vezes, a próxima aventura está mais perto do chão do que você imagina...",
+      reveal: ""
+    },
+    {
+      n: "Caixa 02", title: "Meu jeito de cuidar",
+      intro: "Existe uma coisa que você sempre me pede. Às vezes mais de uma vez, às vezes até parece que virou uma rotina minha KKKKK. Mas, pensando bem, são essas pequenas coisas do nosso dia a dia que tornam nossa história tão nossa.",
+      question: "Qual é a coisa que você mais me pede depois dos doces? KKKKK",
+      answers: ["Massagem", "Fazer massagem", "Uma massagem"],
+      hints: [
+        "É algo que envolve carinho e contato físico.",
+        "Você costuma pedir principalmente quando está cansada.",
+        "É algo que eu faço usando as mãos para aliviar seu desconforto."
+      ],
+      photo: "caixa2.jpg",
+      caption: "Você sempre merece um carinho a mais. E como sei que às vezes seu corpo pede um descanso, resolvi preparar algo para ajudar você a relaxar.",
+      clue: "Depois de tantos momentos, você merece um carinho especial. Mas dessa vez não precisa me pedir KKKKK. Procure em um lugar onde guardamos coisas que alimentam nosso dia a dia. Entre pratos, copos e outras coisinhas, pode existir algo esperando para cuidar de você.",
+      reveal: ""
+    },
+    {
+      n: "Caixa 03", title: "Mil formas de dizer eu te amo",
+      intro: "Toda história tem um começo. Algumas começam com uma conversa, outras com um olhar, e algumas começam em um lugar que acaba se tornando especial para duas pessoas. A nossa também tem um lugar que merece ser lembrado. Quero ver se você se lembra de onde tivemos nosso primeiro jantar juntos.",
+      question: "Qual foi o local onde tivemos nosso primeiro jantar juntos?",
+      answers: ["Pizzaria Bela Massa", "Bela Massa", "Bela Massa Piedade", "Pizzaria Bela Massa em Piedade"],
+      hints: [
+        "Foi um jantar especial, que marcou uma das nossas primeiras lembranças juntos.",
+        "Era um lugar onde fomos comer algo que nós dois gostamos muito.",
+        "O lugar é de comer pizza."
+      ],
+      photo: "caixa3.jpg",
+      caption: "Foi em um lugar como esse que começamos a construir lembranças que hoje fazem parte da nossa história. E se eu pudesse escolher novamente, escolheria viver tudo isso com você.",
+      clue: "Algumas das melhores lembranças merecem um lugar especial para permanecer. E o último presente está escondido em um lugar onde costumamos descansar, assistir a alguma coisa e aproveitar bons momentos. Talvez você precise olhar com mais atenção para o lugar onde se senta para relaxar... ❤️",
+      reveal: ""
+    }
+  ],
+
+  final: {
+    title: "Você encontrou os três presentes!",
+    intro: "Cada desafio guardava uma lembrança, cada lembrança representava um pedacinho da nossa história. Mas agora chegou a hora de uma última surpresa.",
+    letterTitle: "O maior presente não estava escondido em nenhuma caixa.",
+    letter: `Meu amor,
+
+Se você chegou até aqui, significa que conseguiu passar por todas as etapas, acertou as perguntas, encontrou os presentes e provavelmente ficou um pouquinho confusa em algumas pistas kkkkk.
+
+Mas espero que tenha gostado de cada detalhe, porque preparei tudo pensando em você.
+
+Talvez você esteja pensando que tudo isso foi por causa dos presentes, mas a verdade é que eles são apenas uma pequena parte do que eu gostaria de te proporcionar. Eu queria criar algo diferente, algo que fizesse você sorrir, lembrar de momentos nossos e perceber o quanto cada detalhe da nossa história é importante para mim.
+
+Desde 02/03/2025, muita coisa aconteceu. Construímos lembranças, tivemos momentos engraçados, conversas, brincadeiras e até aquelas pequenas implicâncias que fazem parte de nós kkkk. E, sinceramente, não trocaria nada disso.
+
+Eu amo seu sorriso, seu jeitinho, suas manias e até algumas coisas que às vezes me tiram do sério (mas não se acostuma não kkkk).
+
+Minha minhoquinha, gosto de ter você na minha vida, de compartilhar meus dias com você e de imaginar tudo aquilo que ainda podemos viver juntos.
+
+Quero conhecer novos lugares ao seu lado, colecionar novas histórias, rir de coisas bobas e continuar encontrando motivos para escolher você todos os dias.
+
+Espero que, quando olhar para esses presentes, não veja apenas objetos, mas um pouquinho do carinho, do cuidado e do amor que coloquei em cada escolha.
+
+E se existe uma coisa que quero que você saiba é que ainda temos muitos capítulos pela frente. Esse Natal é apenas mais uma lembrança que estamos construindo juntos.
+
+Eu te amo, minha menina. Feliz Natal! ❤️
+
+E guarda bem esse momento, porque, se cada presente contou um pedacinho da nossa história, o que vem agora é um pedacinho do que eu sinto por você — e palavras ainda não conseguem explicar tudo.
+
+Com todo meu amor.`,
+    endTitle: "Feliz Natal, minha minhoquinha! ❤️",
+    endQuote: "“Que esse seja apenas mais um dos muitos Natais que ainda vamos passar juntos. Eu te amo!”"
+  },
+  music: ""                         // opcional, ex.: "musica.mp3"
+};
+/* ================== FIM DA ÁREA DE EDIÇÃO ================== */
+
+const $ = document.getElementById('app');
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+if (location.search.includes('reset')) { localStorage.removeItem('nn_done'); localStorage.removeItem('nn_hints'); }
+let done = load('nn_done', []), hints = load('nn_hints', {});
+
+const norm = t => ' ' + t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+const ok = (i, c) => { const n = norm(i); return n.trim() && c.answers.some(a => n.includes(norm(a))); };
+
+function el(tag, p = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(p)) k.startsWith('on') ? n[k] = v : n.setAttribute(k, v);
+  kids.flat(Infinity).forEach(c => n.append(c instanceof Node ? c : document.createTextNode(c ?? '')));
+  return n;
+}
+const show = (...n) => { clearInterval(window._h); $.replaceChildren(el('div', { class: 'screen' }, n)); scrollTo(0, 0); };
+const svg = d => `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="26" width="48" height="30" rx="3" fill="${d ? '#E9C982' : '#9D4249'}"/><rect x="5" y="18" width="54" height="12" rx="3" fill="${d ? '#f3dca4' : '#b5555d'}"/><rect x="29" y="18" width="6" height="38" fill="${d ? '#9D4249' : '#E9C982'}"/><path d="M32 18c-8-12-18-4-8 0M32 18c8-12 18-4 8 0" fill="none" stroke="${d ? '#9D4249' : '#E9C982'}" stroke-width="3"/></svg>`;
+function sparkle(n = 28) {
+  for (let i = 0; i < n; i++) {
+    const s = el('span', { class: 'spark' });
+    s.style.setProperty('--x', (Math.random() * 360 - 180) + 'px');
+    s.style.setProperty('--y', (Math.random() * 360 - 220) + 'px');
+    document.body.append(s); setTimeout(() => s.remove(), 1500);
+  }
+}
+
+function home() {
+  show(el('div', { class: 'star' }, '✦ ✧ ✦'), el('h1', {}, CONFIG.title), el('p', {}, CONFIG.subtitle),
+    el('button', { class: 'btn', onclick: () => { music(); menu(); } }, 'COMEÇAR A AVENTURA'));
+}
+function menu() {
+  const list = el('div', { class: 'boxes' }, CONFIG.boxes.map((b, i) => {
+    const d = done.includes(i);
+    const n = el('button', { class: 'box' + (d ? ' done' : ''), onclick: () => (d ? reveal(i, true) : question(i)), 'aria-label': `${b.n}: ${b.title}. ${d ? 'Concluída' : 'Disponível'}` });
+    n.innerHTML = svg(d);
+    n.append(el('span', {}, el('small', {}, b.n.toUpperCase()), el('b', {}, b.title), el('span', { class: 'st' }, d ? '✓ Concluída' : 'Disponível')));
+    return n;
+  }));
+  const nodes = [el('h2', {}, 'Escolha uma caixa'), el('div', { class: 'progress' }, `${done.length}/${CONFIG.boxes.length} desafios concluídos`), list];
+  if (done.length === CONFIG.boxes.length) nodes.push(el('button', { class: 'btn', onclick: finale }, 'VER A ÚLTIMA SURPRESA'));
+  show(nodes);
+}
+function question(i) {
+  const b = CONFIG.boxes[i];
+  const input = el('input', { type: 'text', 'aria-label': 'Sua resposta', autocomplete: 'off', maxlength: '200' });
+  const msg = el('p', { class: 'msg' }), box = el('div');
+  let used = hints[i] || 0;
+  const showHints = () => { box.replaceChildren(...b.hints.slice(0, used).map((h, k) => el('div', { class: 'hint' }, `Dica ${k + 1}: ${h}`))); hb.style.display = used >= b.hints.length ? 'none' : ''; };
+  const hb = el('button', { class: 'link', onclick: () => { used++; hints[i] = used; save('nn_hints', hints); showHints(); } }, 'Preciso de uma dica');
+  const go = () => {
+    if (!input.value.trim()) { msg.textContent = 'Digite sua resposta primeiro 💛'; return; }
+    if (ok(input.value, b)) { if (!done.includes(i)) { done.push(i); save('nn_done', done); } sparkle(); reveal(i, false); }
+    else { msg.textContent = 'Hmm, ainda não é essa… mas você está perto. Tente de novo ou peça uma dica 💛'; input.focus(); }
+  };
+  input.addEventListener('keydown', e => e.key === 'Enter' && go());
+  show(el('div', { class: 'letter' }, el('h3', { style: 'color:#9D4249;margin-bottom:10px' }, b.title), b.intro),
+    el('p', { class: 'q' }, b.question), input, el('button', { class: 'btn', onclick: go }, 'Responder'), msg, box, hb,
+    el('button', { class: 'link', onclick: menu }, '← Voltar às caixas'));
+  showHints();
+}
+function reveal(i, again) {
+  const b = CONFIG.boxes[i];
+  const img = el('img', { src: b.photo, alt: 'Uma lembrança nossa' });
+  img.onerror = () => img.remove();
+  const cb = el('div');
+  const rb = el('button', { class: 'btn', onclick: () => { rb.remove(); cb.append(el('div', { class: 'clue' }, b.clue)); sparkle(18); } }, 'REVELAR MINHA PRÓXIMA PISTA');
+  show(el('div', { class: 'star' }, '✦ ✧ ✦'), el('h2', {}, again ? 'Caixa já concluída' : 'Você acertou!'),
+    el('figure', { class: 'polaroid' }, img, el('figcaption', {}, b.caption)),
+    b.reveal ? el('p', {}, b.reveal) : '',
+    el('p', {}, 'Você descobriu uma lembrança nossa. Mas ainda existe algo esperando por você...'),
+    rb, cb, el('button', { class: 'btn ghost', onclick: menu }, 'Voltar às caixas'));
+}
+function finale() {
+  const f = CONFIG.final; sparkle(40);
+  const row = el('div', { style: 'display:flex;justify-content:center;gap:8px' });
+  row.innerHTML = [1, 2, 3].map(() => `<span style="width:64px">${svg(true)}</span>`).join('');
+  const ending = () => {
+    show(el('div', { class: 'star' }, '✦ ❤ ✦'), el('h1', {}, f.endTitle), el('p', { class: 'q' }, f.endQuote),
+      el('button', { class: 'btn ghost', onclick: menu }, 'Rever as caixas'));
+    sparkle(40);
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    window._h = setInterval(() => {
+      const h = el('span', { class: 'heart' }, Math.random() > .3 ? '❤' : '✦');
+      h.style.left = Math.random() * 100 + 'vw'; h.style.fontSize = (12 + Math.random() * 22) + 'px';
+      h.style.animationDuration = (5 + Math.random() * 5) + 's';
+      if (h.textContent === '✦') h.style.color = '#E9C982';
+      document.body.append(h); setTimeout(() => h.remove(), 10500);
+    }, 380);
+  };
+  const letter = () => show(el('h2', {}, f.letterTitle), el('div', { class: 'letter' }, f.letter),
+    el('button', { class: 'btn', onclick: ending }, 'CONTINUAR ❤️'));
+  show(el('h1', {}, f.title), row, el('p', {}, f.intro), el('button', { class: 'btn', onclick: letter }, 'LER A CARTA'));
+}
+function music() {
+  if (!CONFIG.music) return;
+  const a = new Audio(CONFIG.music); a.loop = true; a.volume = .4; a.play().catch(() => {});
+}
+
+(function () {
+  const c = document.getElementById('snow'), x = c.getContext('2d');
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  let w, h, f = [];
+  const rs = () => { w = c.width = innerWidth; h = c.height = innerHeight; f = Array.from({ length: Math.min(60, w / 12 | 0) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2 + .5, v: Math.random() * .6 + .2 })); };
+  rs(); addEventListener('resize', rs);
+  (function t() { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(245,243,239,.65)'; f.forEach(p => { p.y += p.v; if (p.y > h) { p.y = -5; p.x = Math.random() * w; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); }); requestAnimationFrame(t); })();
+})();
+
+done.length ? menu() : home();
+</script>
+</body>
+</html>
